@@ -1,0 +1,195 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  color-scheme: dark;
+  --gold-light: #fceaa7;
+  --gold-mid: #d4af37;
+  --gold-dark: #9c7718;
+  --midnight-bg: #03050c;
+  --midnight-surface: #0a122a;
+}
+
+html,
+body {
+  background-color: var(--midnight-bg);
+  color: #f7f3e8;
+  overflow-x: hidden;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+body {
+  background-image:
+    radial-gradient(ellipse 80% 50% at 50% -10%, rgba(28, 52, 118, 0.42) 0%, transparent 65%),
+    radial-gradient(circle at 85% 25%, rgba(212, 175, 55, 0.08) 0%, transparent 45%),
+    radial-gradient(circle at 12% 78%, rgba(22, 42, 98, 0.35) 0%, transparent 50%);
+  background-attachment: fixed;
+  min-height: 100vh;
+}
+
+@layer components {
+  .glass-card {
+    background: linear-gradient(
+      160deg,
+      rgba(13, 23, 52, 0.78) 0%,
+      rgba(5, 9, 24, 0.88) 100%
+    );
+    border: 1px solid rgba(212, 175, 55, 0.2);
+    box-shadow:
+      0 24px 64px rgba(0, 0, 0, 0.55),
+      inset 0 1px 0 rgba(255, 244, 204, 0.1);
+    backdrop-filter: blur(18px);
+    -webkit-backdrop-filter: blur(18px);
+  }
+
+  .glass-card-strong {
+    background: linear-gradient(
+      155deg,
+      rgba(17, 30, 68, 0.88) 0%,
+      rgba(6, 11, 28, 0.94) 100%
+    );
+    border: 1px solid rgba(243, 210, 116, 0.38);
+    box-shadow:
+      0 30px 90px rgba(0, 0, 0, 0.65),
+      0 0 60px rgba(212, 175, 55, 0.12),
+      inset 0 1px 0 rgba(255, 244, 204, 0.18);
+    backdrop-filter: blur(22px);
+    -webkit-backdrop-filter: blur(22px);
+  }
+
+  .text-gold-gradient {
+    background: linear-gradient(135deg, #fff1c2 0%, #e5be4e 38%, #f8e29a 64%, #b5891d 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+
+  .btn-gold {
+    position: relative;
+    overflow: hidden;
+    background: linear-gradient(135deg, #fceaa7 0%, #d4af37 46%, #f4d97c 72%, #a87e1a 100%);
+    color: #0b0e18;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    box-shadow:
+      0 12px 34px rgba(212, 175, 55, 0.32),
+      inset 0 1px 0 rgba(255, 255, 255, 0.65);
+    transition: transform 0.22s ease, box-shadow 0.25s ease, filter 0.25s ease;
+  }
+
+  .btn-gold::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(
+      110deg,
+      transparent 20%,
+      rgba(255, 255, 255, 0.45) 50%,
+      transparent 80%
+    );
+    transform: translateX(-120%);
+    transition: transform 0.65s ease;
+  }
+
+  .btn-gold:hover:not(:disabled) {
+    transform: translateY(-2px);
+    box-shadow:
+      0 18px 46px rgba(243, 210, 116, 0.44),
+      0 0 60px rgba(212, 175, 55, 0.22),
+      inset 0 1px 0 rgba(255, 255, 255, 0.8);
+    filter: brightness(1.04);
+  }
+
+  .btn-gold:hover:not(:disabled)::before {
+    transform: translateX(120%);
+  }
+
+  .btn-gold:active:not(:disabled) {
+    transform: translateY(0);
+  }
+
+  .btn-gold:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+  }
+
+  .btn-outline-gold {
+    border: 1px solid rgba(212, 175, 55, 0.35);
+    background: rgba(12, 21, 48, 0.55);
+    color: #f9e7ad;
+    transition: all 0.2s ease;
+  }
+
+  .btn-outline-gold:hover:not(:disabled) {
+    border-color: rgba(243, 210, 116, 0.72);
+    background: rgba(212, 175, 55, 0.14);
+    box-shadow: 0 0 24px rgba(212, 175, 55, 0.18);
+  }
+
+  .gold-divider {
+    height: 1px;
+    background: linear-gradient(
+      90deg,
+      transparent 0%,
+      rgba(212, 175, 55, 0.55) 50%,
+      transparent 100%
+    );
+  }
+
+  .input-midnight {
+    background: rgba(4, 8, 22, 0.85);
+    border: 1px solid rgba(212, 175, 55, 0.26);
+    color: #f7f3e8;
+    transition: border-color 0.2s ease, box-shadow 0.2s ease;
+  }
+
+  .input-midnight:focus {
+    outline: none;
+    border-color: rgba(243, 210, 116, 0.75);
+    box-shadow: 0 0 0 3px rgba(212, 175, 55, 0.16);
+  }
+}
+
+/* Refined scrollbar */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: #040712;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(212, 175, 55, 0.3);
+  border-radius: 999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(212, 175, 55, 0.55);
+}
+
+/* Print layout strictly for one-time student access code slips */
+@media print {
+  body {
+    background: #ffffff !important;
+    color: #000000 !important;
+  }
+  .no-print {
+    display: none !important;
+  }
+  .print-only-slips {
+    display: block !important;
+    background: #ffffff !important;
+    color: #000000 !important;
+  }
+  .print-slip-card {
+    border: 1.5px dashed #333 !important;
+    background: #fff !important;
+    color: #000 !important;
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+}
