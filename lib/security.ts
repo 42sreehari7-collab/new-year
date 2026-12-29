@@ -2,6 +2,8 @@ import crypto from 'crypto';
 import fs from 'fs';
 import path from 'path';
 import { cookies } from 'next/headers';
+import { AppError } from './errors';
+import { isServerlessReadOnly } from './setup-check';
 import { normalizeAccessCodeInput } from './utils';
 
 const DATA_DIR = path.join(process.cwd(), 'data');
@@ -27,9 +29,22 @@ function getInstanceKeys(): InstanceKeys {
   const envSession = process.env.SESSION_SECRET?.trim();
   const envEnc = process.env.DATA_ENCRYPTION_KEY?.trim();
 
-  if (envSession && envSession.length >= 32 && envEnc && envEnc.length >= 32) {
+  if (envSession && envSession.length >= 16 && envEnc && envEnc.length >= 16) {
     cachedKeys = { sessionSecret: envSession, encryptionKey: envEnc };
     return cachedKeys;
+  }
+
+  // Never attempt to write local key files on Vercel's read-only serverless filesystem
+  if (isServerlessReadOnly()) {
+    if (envSession && envSession.length >= 16) {
+      cachedKeys = { sessionSecret: envSession, encryptionKey: envEnc || envSession };
+      return cachedKeys;
+    }
+    throw new AppError(
+      'Missing SESSION_SECRET environment variable on Vercel. Add a random 32+ character SESSION_SECRET in Vercel Project Settings → Environment Variables and redeploy.',
+      503,
+      'MISSING_ENV'
+    );
   }
 
   ensureDataDir();
@@ -38,8 +53,8 @@ function getInstanceKeys(): InstanceKeys {
       const parsed = JSON.parse(fs.readFileSync(KEY_FILE, 'utf8')) as Partial<InstanceKeys>;
       if (parsed.sessionSecret && parsed.encryptionKey) {
         cachedKeys = {
-          sessionSecret: envSession && envSession.length >= 32 ? envSession : parsed.sessionSecret,
-          encryptionKey: envEnc && envEnc.length >= 32 ? envEnc : parsed.encryptionKey,
+          sessionSecret: envSession && envSession.length >= 16 ? envSession : parsed.sessionSecret,
+          encryptionKey: envEnc && envEnc.length >= 16 ? envEnc : parsed.encryptionKey,
           defaultAdminPasswordHash: parsed.defaultAdminPasswordHash,
         };
         return cachedKeys;
@@ -50,8 +65,8 @@ function getInstanceKeys(): InstanceKeys {
   }
 
   const generated: InstanceKeys = {
-    sessionSecret: envSession && envSession.length >= 32 ? envSession : crypto.randomBytes(32).toString('hex'),
-    encryptionKey: envEnc && envEnc.length >= 32 ? envEnc : crypto.randomBytes(32).toString('hex'),
+    sessionSecret: envSession && envSession.length >= 16 ? envSession : crypto.randomBytes(32).toString('hex'),
+    encryptionKey: envEnc && envEnc.length >= 16 ? envEnc : crypto.randomBytes(32).toString('hex'),
   };
   const tmpFile = `${KEY_FILE}.${process.pid}.${crypto.randomBytes(4).toString('hex')}.tmp`;
   fs.writeFileSync(tmpFile, JSON.stringify(generated, null, 2), { mode: 0o600 });
@@ -61,6 +76,10 @@ function getInstanceKeys(): InstanceKeys {
 }
 
 export function getSessionSecret(): string {
+  const envSession = process.env.SESSION_SECRET?.trim();
+  if (envSession && envSession.length >= 16) {
+    return envSession;
+  }
   return getInstanceKeys().sessionSecret;
 }
 
@@ -322,13 +341,15 @@ export function readAdminSessionFromToken(token: string | undefined): AdminSessi
 }
 
 export function getStudentSession(): StudentSessionPayload | null {
-  const cookieStore = cookies();
-  return readStudentSessionFromToken(cookieStore.get(STUDENT_COOKIE_NAME)?.value);
+  const token = cookies().get(STUDENT_COOKIE_NAME)?.value;
+  if (!token) return null;
+  return readStudentSessionFromToken(token);
 }
 
 export function getAdminSession(): AdminSessionPayload | null {
-  const cookieStore = cookies();
-  return readAdminSessionFromToken(cookieStore.get(ADMIN_COOKIE_NAME)?.value);
+  const token = cookies().get(ADMIN_COOKIE_NAME)?.value;
+  if (!token) return null;
+  return readAdminSessionFromToken(token);
 }
 
 // ==============================================================================

@@ -59,7 +59,41 @@ export class SupabaseSecretFriendDB implements SecretFriendDB {
       .single();
 
     if (error || !data) {
-      throw new AppError('Failed to read event state from Supabase.', 500, 'DB_ERROR');
+      const msg = error?.message || '';
+      const code = error?.code || '';
+      console.error('[Supabase getEventState error]', code, msg);
+
+      if (
+        code === '42P01' ||
+        code === 'PGRST205' ||
+        msg.toLowerCase().includes('could not find the table') ||
+        msg.toLowerCase().includes('does not exist')
+      ) {
+        throw new AppError(
+          'Supabase database schema has not been installed yet. Open Supabase SQL Editor and run supabase/schema.sql.',
+          503,
+          'SCHEMA_MISSING'
+        );
+      }
+
+      if (
+        msg.toLowerCase().includes('invalid api key') ||
+        msg.toLowerCase().includes('jwt') ||
+        code === '42501' ||
+        msg.toLowerCase().includes('permission denied')
+      ) {
+        throw new AppError(
+          'Supabase rejected the credentials. Verify SUPABASE_SERVICE_ROLE_KEY is your server-side service_role key (not anon key).',
+          503,
+          'INVALID_SUPABASE_KEY'
+        );
+      }
+
+      throw new AppError(
+        `Failed to read event state from Supabase (${code || 'DB_ERROR'}). Check Vercel server logs and confirm supabase/schema.sql has been run.`,
+        500,
+        'DB_ERROR'
+      );
     }
     return data as {
       status: EventStatus;
