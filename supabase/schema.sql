@@ -138,6 +138,13 @@ revoke all on public.event_state from anon, authenticated;
 revoke all on public.assignments from anon, authenticated;
 revoke all on public.audit_logs from anon, authenticated;
 
+-- Explicitly grant server-side access to service_role
+grant usage on schema public to service_role;
+grant select, insert, update, delete on public.students to service_role;
+grant select, insert, update, delete on public.event_state to service_role;
+grant select, insert, update, delete on public.assignments to service_role;
+grant select, insert, update, delete on public.audit_logs to service_role;
+
 -- ==============================================================================
 -- Atomic SECURITY DEFINER RPC Functions (Server-Side Service Role Only)
 -- ==============================================================================
@@ -353,3 +360,8 @@ revoke execute on function public.generate_derangement_assignments(jsonb, text, 
 revoke execute on function public.lock_event() from anon, authenticated, public;
 revoke execute on function public.reveal_assignment_for_student(integer) from anon, authenticated, public;
 revoke execute on function public.reset_event_pre_launch() from anon, authenticated, public;
+
+grant execute on function public.generate_derangement_assignments(jsonb, text, jsonb) to service_role;
+grant execute on function public.lock_event() to service_role;
+grant execute on function public.reveal_assignment_for_student(integer) to service_role;
+grant execute on function public.reset_event_pre_launch() to service_role;

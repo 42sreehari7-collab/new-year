@@ -66,8 +66,7 @@ export function buildSetupDiagnostic(err: unknown): SetupDiagnostic {
   if (code === 'INVALID_SUPABASE_KEY') {
     return {
       title: 'Supabase Key Rejected',
-      message:
-        'Supabase rejected the API key. Make sure SUPABASE_SERVICE_ROLE_KEY in Vercel is set to the secret service_role key (not the public anon key), then redeploy.',
+      message: rawMsg,
       code,
       envChecks: buildEnvChecklist(),
       showSchemaStep: false,

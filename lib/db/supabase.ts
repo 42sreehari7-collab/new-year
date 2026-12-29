@@ -25,16 +25,45 @@ import type {
 } from './types';
 
 function createAdminSupabaseClient(): SupabaseClient {
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL?.trim().replace(/^["']|["']$/g, '');
+  const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY?.trim().replace(/^["']|["']$/g, '');
   if (!url || !serviceKey) {
-    throw new Error('Supabase URL or SUPABASE_SERVICE_ROLE_KEY is missing.');
+    throw new AppError(
+      'Supabase URL or SUPABASE_SERVICE_ROLE_KEY is missing.',
+      503,
+      'SUPABASE_NOT_CONFIGURED'
+    );
   }
+
+  // New Supabase secret keys (sb_secret_...) are opaque API keys, NOT JWTs.
+  // Older supabase-js versions send them inside `Authorization: Bearer ...`,
+  // which Supabase's gateway rejects with "Invalid JWT". Send them via `apikey` only.
+  const isOpaqueSecretKey = serviceKey.startsWith('sb_secret_');
+
   return createClient(url, serviceKey, {
     auth: {
       persistSession: false,
       autoRefreshToken: false,
+      detectSessionInUrl: false,
     },
+    global: isOpaqueSecretKey
+      ? {
+          fetch: (input: RequestInfo | URL, init?: RequestInit) => {
+            const headers = new Headers(input instanceof Request ? input.headers : undefined);
+            if (init?.headers) {
+              new Headers(init.headers).forEach((value, key) => {
+                headers.set(key, value);
+              });
+            }
+            headers.set('apikey', serviceKey);
+            const auth = headers.get('authorization');
+            if (auth && auth.includes(serviceKey)) {
+              headers.delete('authorization');
+            }
+            return fetch(input, { ...init, headers });
+          },
+        }
+      : undefined,
   });
 }
 
@@ -82,8 +111,9 @@ export class SupabaseSecretFriendDB implements SecretFriendDB {
         code === '42501' ||
         msg.toLowerCase().includes('permission denied')
       ) {
+        const safeDetail = `${code ? `[${code}] ` : ''}${msg || 'Unauthorized'}`.slice(0, 180);
         throw new AppError(
-          'Supabase rejected the credentials. Verify SUPABASE_SERVICE_ROLE_KEY is your server-side service_role key (not anon key).',
+          `Supabase rejected the request (${safeDetail}). Verify SUPABASE_SERVICE_ROLE_KEY is your secret key (sb_secret_... or legacy service_role key) and that supabase/schema.sql grants access to service_role.`,
           503,
           'INVALID_SUPABASE_KEY'
         );
